@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f5f1" />
+    <meta
+      name="description"
+      content="推し活の合間の空き時間に、今の気分に合う寄り道と無理のないルートを見つけるアプリ。"
+    />
+    <title>よりみち遠征 — 推し活の合間も、旅の楽しみに</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <a class="brand" href="./" id="home-link" aria-label="よりみち遠征 ホーム">
+          <span class="brand-mark" aria-hidden="true">y</span>
+          <span>よりみち<span class="brand-light">遠征</span></span>
+        </a>
+        <span class="topbar-note"><span class="status-dot"></span>遠征のすきま時間に</span>
+      </header>
+
+      <div id="app-message" class="app-message" role="status" aria-live="polite" hidden></div>
+      <div id="network-message" class="network-message" role="status" hidden></div>
+
+      <section id="home-page" class="page home-page" aria-labelledby="home-title">
+        <div class="home-copy">
+          <p class="eyebrow">YOUR OSHI TRIP, A LITTLE MORE YOURS</p>
+          <h1 id="home-title">推し活の合間も、<br />旅の楽しみに。</h1>
+          <p class="home-description">次の予定までの空き時間に、今のあなたにぴったりの寄り道を見つけよう。</p>
+          <button class="primary-button home-cta" id="start-planning" type="button">寄り道を探す <span aria-hidden="true">→</span></button>
+          <p class="home-footnote">横浜・東京のサンプルスポットから気軽にスタート</p>
+        </div>
+        <div class="home-notes">
+          <span><b>01</b> 気分を選ぶ</span>
+          <span><b>02</b> 行き先を見つける</span>
+          <span><b>03</b> 無理のないルートへ</span>
+        </div>
+      </section>
+
+      <section id="conditions-page" class="page conditions-page" aria-labelledby="conditions-title" hidden>
+        <button class="back-link" type="button" data-go="home">← ホームに戻る</button>
+        <div class="page-heading">
+          <p class="eyebrow">01 / YOUR MOMENT</p>
+          <h1 id="conditions-title">今いるエリアは？</h1>
+          <p>わかる範囲で大丈夫。あとからいつでも変更できます。</p>
+        </div>
+
+        <form id="planner-form" novalidate>
+          <section class="input-section area-section">
+            <div class="area-controls">
+              <label class="field">
+                <span>エリア</span>
+                <select id="city">
+                  <option value="yokohama">横浜</option>
+                  <option value="shibuya">東京・渋谷</option>
+                </select>
+              </label>
+              <button class="outline-button" id="locate-me" type="button">⌖ 現在地を使う</button>
+            </div>
+            <label class="field location-field">
+              <span>今いる場所 <small>（自動取得後も編集できます）</small></span>
+              <input id="current-place" type="text" maxlength="60" placeholder="例：横浜駅" autocomplete="street-address" />
+            </label>
+            <p class="field-hint" id="location-status">位置情報は任意です。エリアを選んで手入力でも検索できます。移動目安は横浜駅／渋谷駅を基準にしたサンプル値で、入力場所からの実経路ではありません。</p>
+          </section>
+
+          <section class="input-section time-section">
+            <div class="question-heading">
+              <span class="question-number">01</span>
+              <div><h2>次の予定まで、あとどれくらい？</h2><p>余裕時間を残してプランを作ります。</p></div>
+            </div>
+            <div class="choice-grid time-choices" id="time-choices" role="group" aria-label="使える時間">
+              <button type="button" class="choice-button" data-minutes="30" aria-pressed="false">約30分</button>
+              <button type="button" class="choice-button" data-minutes="60" aria-pressed="false">約1時間</button>
+              <button type="button" class="choice-button" data-minutes="120" aria-pressed="false">約2時間</button>
+              <button type="button" class="choice-button" data-minutes="180" aria-pressed="false">約3時間</button>
+              <button type="button" class="choice-button" data-minutes="240" aria-pressed="false">約4時間</button>
+              <button type="button" class="choice-button" data-minutes="480" aria-pressed="false">約6時間以上</button>
+            </div>
+            <p class="field-error" id="time-error" hidden>使える時間を選んでください。</p>
+          </section>
+
+          <section class="input-section interest-section">
+            <div class="question-heading">
+              <span class="question-number">02</span>
+              <div><h2>今日はどんな気分？</h2><p>いくつ選んでも、選ばなくてもOK。</p></div>
+            </div>
+            <div class="interest-grid">
+              <label class="interest-card"><input type="checkbox" name="interest" value="local" /><span class="interest-icon">⌂</span><span>地元らしさ</span></label>
+              <label class="interest-card"><input type="checkbox" name="interest" value="cafe" /><span class="interest-icon">☕</span><span>カフェでゆっくり</span></label>
+              <label class="interest-card"><input type="checkbox" name="interest" value="photo" /><span class="interest-icon">▧</span><span>写真を撮る</span></label>
+              <label class="interest-card"><input type="checkbox" name="interest" value="oshi" /><span class="interest-icon">✳</span><span>聖地巡礼・推し活</span></label>
+              <label class="interest-card"><input type="checkbox" name="interest" value="shopping" /><span class="interest-icon">♧</span><span>お買いもの</span></label>
+              <label class="interest-card"><input type="checkbox" name="interest" value="walk" /><span class="interest-icon">⌁</span><span>気軽に散策</span></label>
+            </div>
+          </section>
+
+          <details class="optional-details" id="optional-details">
+            <summary><span><b>＋</b> こだわり条件 <small>（任意）</small></span><span class="optional-summary-note">必要なときだけ設定</span></summary>
+            <div class="optional-grid">
+              <fieldset class="optional-group">
+                <legend>寄り道に使える予算は？</legend>
+                <div class="mini-choice-list" id="budget-choices" role="group" aria-label="予算">
+                  <button type="button" class="mini-choice" data-budget="0" aria-pressed="false">なるべくお金をかけない</button>
+                  <button type="button" class="mini-choice" data-budget="1000" aria-pressed="false">1,000円程度</button>
+                  <button type="button" class="mini-choice" data-budget="3000" aria-pressed="false">3,000円程度</button>
+                  <button type="button" class="mini-choice" data-budget="5000" aria-pressed="false">5,000円程度</button>
+                  <button type="button" class="mini-choice" data-budget="any" aria-pressed="true">特に気にしない</button>
+                </div>
+              </fieldset>
+              <label class="field">
+                <span>移動スタイル</span>
+                <select id="transport">
+                  <option value="walk">徒歩中心</option>
+                  <option value="transit">電車・バスも使う</option>
+                </select>
+                <small class="field-hint">徒歩中心では、徒歩目安30分以内の候補に絞ります。</small>
+              </label>
+              <label class="field">
+                <span>今日はどれくらい歩けそう？</span>
+                <select id="energy">
+                  <option value="low">ゆっくり過ごしたい</option>
+                  <option value="normal" selected>ふつう</option>
+                  <option value="high">たくさん歩ける</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>今日の天気 <small>（任意・手動）</small></span>
+                <select id="weather">
+                  <option value="unknown">指定しない</option>
+                  <option value="clear">晴れ・くもり</option>
+                  <option value="rain">雨</option>
+                  <option value="hot">暑い</option>
+                </select>
+              </label>
+              <label class="field next-event-field">
+                <span>次の予定の場所 <small>（任意）</small></span>
+                <input id="event-place" type="text" maxlength="60" placeholder="例：Kアリーナ横浜" />
+              </label>
+            </div>
+            <p class="field-hint">天気は自動取得していないため、必要なら手動で選択してください。予定会場までの経路もサンプル目安です。</p>
+          </details>
+
+          <div class="form-actions">
+            <p class="privacy-note">入力内容はこのブラウザー内に一時保存されます。</p>
+            <button class="primary-button" id="search-spots" type="submit">この条件で探す <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+      </section>
+
+      <section id="recommendations-page" class="page recommendations-page" aria-labelledby="results-title" hidden>
+        <button class="back-link" type="button" data-go="conditions">← 条件を変更</button>
+        <div class="search-summary" id="search-summary"></div>
+        <div class="section-title results-heading">
+          <div>
+            <p class="eyebrow">02 / LITTLE DISCOVERIES</p>
+            <h1 id="results-title">今のあなたにおすすめの寄り道</h1>
+          </div>
+          <span class="result-count" id="result-count"></span>
+        </div>
+        <p class="section-description">時間や気分に合わせて、ぴったりの場所を選びました。</p>
+        <div class="loading-state" id="loading-state" role="status" hidden>
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <p>あなたにぴったりの寄り道を探しています...</p>
+        </div>
+        <div class="spot-grid" id="spot-list"></div>
+        <div class="empty-state" id="empty-state" hidden>
+          <span aria-hidden="true">☁</span>
+          <h2>条件に合うスポットが見つかりませんでした。</h2>
+          <p id="empty-guidance">安全のため、使える時間や体力の条件は緩和せずに検索しています。</p>
+          <ul>
+            <li>検索範囲を広げる（現在は横浜・東京のサンプルのみ）</li>
+            <li>予算条件を緩和する</li>
+            <li>興味・関心の条件を減らす</li>
+          </ul>
+          <button class="secondary-button" type="button" data-go="conditions">条件を見直す</button>
+        </div>
+        <div class="results-tools">
+          <button class="outline-button" id="show-more" type="button">別のおすすめを見る <span aria-hidden="true">↻</span></button>
+          <button class="text-button" id="reset-excluded" type="button" hidden>除外した候補を戻す</button>
+        </div>
+        <div class="mobile-route-bar">
+          <span id="selection-status">行ってみたい場所を選んでください</span>
+          <button class="primary-button" id="build-route" type="button" disabled>選んだ場所でルートを作る <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="data-note" role="note">
+          <span aria-hidden="true">ⓘ</span>
+          <p>スポットのキーワードには屋内中心・屋外中心・屋内外ありを表示します。雨天Plan Bでは屋内中心の候補だけを使います。料金、営業時間、営業状況、滞在・移動時間は未確認または概算のため、訪問前に公式情報をご確認ください。</p>
+        </div>
+      </section>
+
+      <section id="route-page" class="page route-page" aria-labelledby="route-title" hidden>
+        <button class="back-link" type="button" data-go="recommendations">← おすすめスポットに戻る</button>
+        <div class="route-page-heading">
+          <p class="eyebrow">03 / YOUR LITTLE JOURNEY</p>
+          <h1 id="route-title">あなたの寄り道ルート</h1>
+          <p>次の予定に間に合うよう、余裕時間を残して組み立てます。</p>
+        </div>
+        <div id="route-result" aria-live="polite"></div>
+        <section class="planb-panel" aria-labelledby="planb-title">
+          <div class="section-title">
+            <div><p class="eyebrow">JUST IN CASE</p><h2 id="planb-title">予定が変わったら？</h2></div>
+            <span class="planb-mark">PLAN B</span>
+          </div>
+          <div class="planb-controls">
+            <label class="field">
+              <span>起きた変化</span>
+              <select id="change-type">
+                <option value="rain">急に雨が降ってきた</option>
+                <option value="tired">予想以上に疲れた</option>
+                <option value="closed">スポットが臨時休業だった</option>
+                <option value="time">使える時間が30分短くなった</option>
+              </select>
+            </label>
+            <label class="field" id="closed-spot-field" hidden>
+              <span>休業したスポット</span>
+              <select id="closed-spot"></select>
+            </label>
+            <button class="secondary-button" id="make-planb" type="button">Plan Bを見る <span aria-hidden="true">→</span></button>
+          </div>
+          <div id="planb-result" class="planb-result" aria-live="polite">
+            <p class="placeholder-copy">予定変更があったときに、代わりのルートを探せます。</p>
+          </div>
+        </section>
+        <div class="route-footer-actions">
+          <button class="outline-button" id="change-spots" type="button">場所を変更する</button>
+          <button class="outline-button" type="button" data-go="conditions">条件を変更する</button>
+          <button class="primary-button" id="confirm-route" type="button">このルートで決定 <span aria-hidden="true">✓</span></button>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        <span>遠征の一日が、もっと好きな一日に。</span>
+        <span>よりみち遠征 <span class="footer-star">✳</span></span>
+      </footer>
+    </main>
+
+    <dialog id="spot-dialog" class="spot-dialog">
+      <form method="dialog"><button class="dialog-close" aria-label="閉じる">×</button></form>
+      <div id="spot-dialog-content"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./script.js?v=6"></script>
+  </body>
+</html>
