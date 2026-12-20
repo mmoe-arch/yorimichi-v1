@@ -1,0 +1,130 @@
+{
+  "version": 8,
+  "name": "Yorimichi Minimal",
+  "sources": {
+    "openmaptiles": {
+      "type": "vector",
+      "url": "https://tiles.openfreemap.org/planet",
+      "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors · © <a href=\"https://openmaptiles.org/\">OpenMapTiles</a> · <a href=\"https://openfreemap.org/\">OpenFreeMap</a>"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#f5f3ed"
+      }
+    },
+    {
+      "id": "green-cover",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "landcover",
+      "filter": [
+        "match",
+        ["get", "class"],
+        ["wood", "grass", "scrub", "heath"],
+        true,
+        false
+      ],
+      "paint": {
+        "fill-color": "#e2e7dc",
+        "fill-opacity": 0.86
+      }
+    },
+    {
+      "id": "parks",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "park",
+      "paint": {
+        "fill-color": "#dce4d5",
+        "fill-opacity": 0.9
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "openmaptiles",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#c8e1e6"
+      }
+    },
+    {
+      "id": "waterways",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "waterway",
+      "minzoom": 9,
+      "paint": {
+        "line-color": "#b7d7de",
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          9,
+          0.7,
+          15,
+          2
+        ]
+      }
+    },
+    {
+      "id": "major-roads",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "filter": [
+        "match",
+        ["get", "class"],
+        ["motorway", "trunk", "primary", "secondary"],
+        true,
+        false
+      ],
+      "paint": {
+        "line-color": "#cfc3b1",
+        "line-opacity": 0.58,
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          9,
+          0.45,
+          14,
+          1.25,
+          18,
+          2.4
+        ]
+      }
+    },
+    {
+      "id": "railways",
+      "type": "line",
+      "source": "openmaptiles",
+      "source-layer": "transportation",
+      "minzoom": 10,
+      "filter": [
+        "match",
+        ["get", "class"],
+        ["rail", "transit"],
+        true,
+        false
+      ],
+      "paint": {
+        "line-color": "#dcd7ce",
+        "line-opacity": 0.72,
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          10,
+          0.45,
+          15,
+          1.1
+        ]
+      }
+    }
+  ]
+}

@@ -12,6 +12,58 @@
     yokohama: { latitude: 35.4658, longitude: 139.6223 },
     shibuya: { latitude: 35.658, longitude: 139.7016 },
   };
+  const spotCoordinates = {
+    cupnoodles: [35.4555, 139.6389],
+    redbrick: [35.4524, 139.6430],
+    yamashita: [35.4457, 139.6499],
+    marine: [35.4439, 139.6509],
+    bayquarter: [35.4666, 139.6266],
+    "nissan-gallery": [35.4652, 139.6224],
+    "landmark-plaza": [35.4551, 139.6313],
+    "nippon-maru": [35.4545, 139.6338],
+    kishamichi: [35.4532, 139.6371],
+    cosmoworld: [35.4557, 139.6355],
+    "nogeyama-zoo": [35.4464, 139.6229],
+    "art-museum": [35.4580, 139.6296],
+    "air-cabin": [35.4529, 139.6367],
+    osanbashi: [35.4517, 139.6478],
+    sankeien: [35.4171, 139.6592],
+    "harbor-view-park": [35.4401, 139.6544],
+    hakkeijima: [35.3363, 139.6457],
+    "ramen-museum": [35.5098, 139.6145],
+    "negishi-forest-park": [35.4249, 139.6363],
+    "tram-museum": [35.4204, 139.6246],
+    motomachi: [35.4407, 139.6488],
+    "port-symbol-tower": [35.4390, 139.6896],
+    chinatown: [35.4429, 139.6452],
+    parco: [35.6620, 139.6988],
+    meiji: [35.6750, 139.6995],
+    miyashita: [35.6619, 139.7018],
+    hachiko: [35.6591, 139.7006],
+    hikarie: [35.6591, 139.7040],
+    "shibuya-stream": [35.6575, 139.7029],
+    "sakura-stage": [35.6563, 139.7023],
+    "yoyogi-park": [35.6700, 139.6963],
+    "omotesando-hills": [35.6673, 139.7085],
+    "shibuya-scramble-square": [35.6584, 139.7022],
+    "togo-shrine": [35.6715, 139.7062],
+    "cat-street": [35.6661, 139.7050],
+    takeshita: [35.6709, 139.7049],
+    "shibuya-109": [35.6596, 139.6987],
+    "shibuya-sky": [35.6583, 139.7023],
+    "laforet-harajuku": [35.6691, 139.7054],
+    omokado: [35.6687, 139.7060],
+  };
+  const mapLandmarks = {
+    yokohama: [
+      { name: "日本丸", coordinates: [139.6338306, 35.454512], icon: "ship" },
+      { name: "横浜港", coordinates: [139.6510, 35.4510], icon: "harbor" },
+    ],
+    shibuya: [
+      { name: "代々木公園", coordinates: [139.6963083, 35.6699745], icon: "tree" },
+      { name: "明治神宮", coordinates: [139.6994785, 35.6750484], icon: "shrine" },
+    ],
+  };
   const interestGenres = {
     local: ["local", "nature"],
     cafe: ["food"],
@@ -110,6 +162,7 @@
     modified: false,
   };
   let latestPlan = null;
+  let styledRouteMap = null;
   let toastTimer;
   let locationAttempted = false;
 
@@ -140,6 +193,7 @@
 
   function markConditionsModified() {
     state.modified = true;
+    state.routeConfirmed = false;
     showMessage("条件が変更されています。再検索するとおすすめを更新します。");
     saveState();
   }
@@ -179,6 +233,61 @@
 
   function getConditions() {
     return state.conditions;
+  }
+
+  function makeShareUrl(route, conditions) {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    url.searchParams.set("share", route.map((spot) => spot.id).join(","));
+    url.searchParams.set("city", conditions.city);
+    url.searchParams.set("minutes", String(conditions.available));
+    url.searchParams.set("transport", conditions.transport);
+    return url.toString();
+  }
+
+  function applySharedRoute() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("share")) return false;
+
+    const ids = params.get("share").split(",");
+    const city = params.get("city");
+    const minutes = Number(params.get("minutes"));
+    const transport = params.get("transport");
+    const route = ids.map((id) => spots.find((spot) => spot.id === id));
+    const valid = ids.length > 0
+      && ids.length <= spots.length
+      && new Set(ids).size === ids.length
+      && route.every((spot) => spot && spot.city === city)
+      && ["yokohama", "shibuya"].includes(city)
+      && [30, 60, 120, 180, 240, 480].includes(minutes)
+      && ["walk", "transit"].includes(transport);
+    if (!valid) {
+      state.page = "home";
+      state.currentRouteIds = [];
+      state.routeConfirmed = false;
+      showMessage("共有リンクを読み込めませんでした。リンクが正しいか確認してください。", "error");
+      return true;
+    }
+
+    state.conditions = {
+      city,
+      place: cityDefaults[city],
+      available: minutes,
+      budget: null,
+      transport,
+      weather: "unknown",
+      energy: "normal",
+      interests: [],
+      eventPlace: "",
+      coordinates: null,
+    };
+    state.selectedIds = [...ids];
+    state.currentRouteIds = [...ids];
+    state.routeConfirmed = true;
+    state.modified = false;
+    state.page = "route";
+    return true;
   }
 
   function toGenres(interests) {
@@ -349,6 +458,165 @@
     return city === "shibuya" ? "東京・渋谷" : "横浜";
   }
 
+  function routeMapMarkup(route, city) {
+    const legend = route.map((spot, index) => `<li>
+        <span class="route-map-legend-number">${String(index + 1).padStart(2, "0")}</span>
+        <span class="route-map-legend-text"><strong>${escapeHTML(spot.name)}</strong><small>${escapeHTML(spot.area)}</small></span>
+      </li>`).join("");
+
+    return `<section class="route-map-card" aria-label="カスタムルートマップ">
+      <div class="route-map-heading">
+        <div><p class="eyebrow">YOUR ROUTE MAP</p><h2>よりみちマップ</h2></div>
+        <span class="route-map-city">${escapeHTML(cityLabel(city))}</span>
+      </div>
+      <div id="route-map" class="route-map-canvas" role="region" aria-label="${escapeHTML(cityLabel(city))}の地図"></div>
+      <p id="route-map-error" class="route-map-error" role="status" hidden></p>
+      <ol class="route-map-legend">${legend}</ol>
+      <p class="route-map-note">水辺・緑地・幹線道路・鉄道だけを残した地図に、主要ランドマークのイラストと訪問順を重ねています。弧線は訪問順を示すイメージで、実際の道順・所要時間とは異なります。</p>
+    </section>`;
+  }
+
+  function landmarkDistance(left, right) {
+    const latitudeDistance = (left[1] - right[1]) * 111000;
+    const longitudeDistance = (left[0] - right[0]) * 111000 * Math.cos(left[1] * Math.PI / 180);
+    return Math.hypot(latitudeDistance, longitudeDistance);
+  }
+
+  function curveRouteCoordinates(points) {
+    const curvedPoints = [points[0]];
+    for (let index = 1; index < points.length; index += 1) {
+      const start = points[index - 1];
+      const end = points[index];
+      const deltaLongitude = end[0] - start[0];
+      const deltaLatitude = end[1] - start[1];
+      const control = [
+        (start[0] + end[0]) / 2 - deltaLatitude * 0.1,
+        (start[1] + end[1]) / 2 + deltaLongitude * 0.1,
+      ];
+      for (let step = 1; step <= 12; step += 1) {
+        const progress = step / 12;
+        const remaining = 1 - progress;
+        curvedPoints.push([
+          remaining ** 2 * start[0] + 2 * remaining * progress * control[0] + progress ** 2 * end[0],
+          remaining ** 2 * start[1] + 2 * remaining * progress * control[1] + progress ** 2 * end[1],
+        ]);
+      }
+    }
+    return curvedPoints;
+  }
+
+  function renderStyledRouteMap(route, city) {
+    const mapContainer = $("#route-map");
+    const errorMessage = $("#route-map-error");
+    const routePoints = route.map((spot) => {
+      const coordinates = spotCoordinates[spot.id];
+      return coordinates ? [coordinates[1], coordinates[0]] : null;
+    });
+    if (routePoints.some((coordinate) => !coordinate)) {
+      errorMessage.textContent = "位置情報が登録されていないスポットがあるため、地図を表示できません。";
+      errorMessage.hidden = false;
+      return;
+    }
+    if (!window.maplibregl) {
+      errorMessage.textContent = "地図ライブラリを読み込めませんでした。インターネット接続をご確認ください。";
+      errorMessage.hidden = false;
+      return;
+    }
+
+    errorMessage.hidden = true;
+    errorMessage.textContent = "";
+    styledRouteMap = new window.maplibregl.Map({
+      container: mapContainer,
+      style: "./map-style.json?v=2",
+      center: routePoints[0],
+      zoom: 14,
+      attributionControl: true,
+      scrollZoom: false,
+      dragRotate: false,
+      touchPitch: false,
+      locale: {
+        "NavigationControl.ZoomIn": "拡大",
+        "NavigationControl.ZoomOut": "縮小",
+        "NavigationControl.ResetBearing": "方位をリセット",
+      },
+    });
+    styledRouteMap.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    styledRouteMap.addControl(new window.maplibregl.ScaleControl({ maxWidth: 76, unit: "metric" }), "bottom-left");
+    const compass = document.createElement("div");
+    compass.className = "route-map-compass";
+    compass.setAttribute("aria-hidden", "true");
+    compass.innerHTML = '<span>N</span><svg viewBox="0 0 24 24"><path d="M12 2 17 20l-5-3-5 3z" fill="#9c8062"/></svg>';
+    mapContainer.append(compass);
+    styledRouteMap.on("error", () => {
+      errorMessage.textContent = "カスタム地図を読み込めませんでした。オンライン接続をご確認ください。";
+      errorMessage.hidden = false;
+    });
+
+    const landmarks = mapLandmarks[city].filter((landmark) => routePoints.some((point) => landmarkDistance(point, landmark.coordinates) < 1600));
+    const bounds = new window.maplibregl.LngLatBounds();
+    [...routePoints, ...landmarks.map((landmark) => landmark.coordinates)].forEach((point) => bounds.extend(point));
+    if (routePoints.length === 1 && landmarks.length === 0) {
+      styledRouteMap.setCenter(routePoints[0]);
+      styledRouteMap.setZoom(16);
+    } else {
+      styledRouteMap.fitBounds(bounds, { padding: { top: 38, right: 36, bottom: 50, left: 36 }, maxZoom: 15.2, duration: 0 });
+    }
+
+    route.map((spot, index) => {
+      const number = String(index + 1).padStart(2, "0");
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = "route-map-marker";
+      element.textContent = number;
+      element.title = `${number} ${spot.name}`;
+      element.setAttribute("aria-label", `${number} ${spot.name}`);
+      const popup = document.createElement("div");
+      popup.innerHTML = `<strong>${escapeHTML(number)} ${escapeHTML(spot.name)}</strong><br><span>${escapeHTML(spot.area)}</span>`;
+      new window.maplibregl.Marker({ element, anchor: "center" })
+        .setLngLat(routePoints[index])
+        .setPopup(new window.maplibregl.Popup({ offset: 19 }).setDOMContent(popup))
+        .addTo(styledRouteMap);
+    });
+
+    const landmarkIllustrations = {
+      tree: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 8 14h5L6 22h8v7h4v-7h8l-7-8h5z" fill="#6f9069"/><path d="M8 27h16" stroke="#9f815b" stroke-width="2" stroke-linecap="round"/></svg>',
+      shrine: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h22M7 7h18M9 10v15m14-15v15M6 25h20" fill="none" stroke="#b66e59" stroke-width="2.5" stroke-linecap="round"/><path d="M4 7h24" stroke="#8f5848" stroke-width="3" stroke-linecap="round"/></svg>',
+      ship: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 20h22l-5 7H11z" fill="#72939a"/><path d="M16 5v14m0-12 8 9h-8m-1-6-7 6h7" fill="none" stroke="#6b7b76" stroke-width="2" stroke-linejoin="round"/><path d="M7 29q3-2 6 0t6 0 6 0" fill="none" stroke="#76aeb6" stroke-width="1.5"/></svg>',
+      harbor: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 28V12h16v16M5 12h22M11 8l5-5 5 5" fill="none" stroke="#648c96" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 24q4-3 8 0t8 0 8 0" fill="none" stroke="#76aeb6" stroke-width="1.5"/></svg>',
+    };
+    landmarks.forEach((landmark) => {
+      const element = document.createElement("div");
+      element.className = `route-map-landmark route-map-landmark-${landmark.icon}`;
+      element.innerHTML = landmarkIllustrations[landmark.icon];
+      const label = document.createElement("span");
+      label.textContent = landmark.name;
+      element.append(label);
+      new window.maplibregl.Marker({ element, anchor: "bottom" })
+        .setLngLat(landmark.coordinates)
+        .setPopup(new window.maplibregl.Popup({ offset: 24 }).setText(landmark.name))
+        .addTo(styledRouteMap);
+    });
+
+    styledRouteMap.on("load", () => {
+      if (routePoints.length < 2) return;
+      styledRouteMap.addSource("route-sequence", {
+        type: "geojson",
+        data: {
+          type: "Feature",
+          properties: {},
+          geometry: { type: "LineString", coordinates: curveRouteCoordinates(routePoints) },
+        },
+      });
+      styledRouteMap.addLayer({
+        id: "route-sequence",
+        type: "line",
+        source: "route-sequence",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#c87559", "line-width": 2.8, "line-opacity": 0.95 },
+      });
+    });
+  }
+
   function routeMarkup(route, conditions, options = {}) {
     const stats = routeStats(route, conditions, options);
     const showFeasibility = options.showFeasibility !== false;
@@ -376,6 +644,7 @@
     return `${showFeasibility ? '<div class="route-success"><span aria-hidden="true">✓</span> 余裕時間を含めて、設定時間内に収まる目安です</div>' : ""}
       ${appointment}
       <ol class="route-list">${stops}</ol>
+    ${options.showMap ? routeMapMarkup(route, conditions.city) : ""}
       <div class="buffer-note"><span>＋</span><div><strong>余裕時間 ${stats.buffer}分</strong><small>移動の遅れや予定変更に備え、観光に使わず確保しています。</small></div></div>
       <div class="route-summary"><div><span>${conditions.transport === "walk" ? "徒歩時間" : "移動時間"}</span><strong>${minutesLabel(stats.travel + stats.eventTravel)}</strong></div><div><span>滞在時間</span><strong>${minutesLabel(stats.visit)}</strong></div><div><span>スポット料金</span><strong>約${stats.cost.toLocaleString("ja-JP")}円</strong></div><div><span>合計（余裕含む）</span><strong>${minutesLabel(stats.total + stats.buffer)}</strong></div></div>
       <div class="route-start"><span>出発地点</span><strong>${escapeHTML(conditions.place || cityDefaults[conditions.city])}</strong></div>
@@ -385,12 +654,25 @@
   function renderRoute() {
     const conditions = getConditions();
     const route = state.currentRouteIds.map((id) => spots.find((spot) => spot.id === id)).filter(Boolean);
+    if (styledRouteMap) {
+      styledRouteMap.remove();
+      styledRouteMap = null;
+    }
+    const feasible = routeStats(route, conditions).feasible;
+    if (state.routeConfirmed && !feasible) {
+      state.routeConfirmed = false;
+      saveState();
+    }
+    const confirmed = state.routeConfirmed && feasible;
     latestPlan = route.length ? { route, conditions } : null;
     $("#route-result").innerHTML = route.length
-      ? routeMarkup(route, conditions)
+      ? routeMarkup(route, conditions, { showMap: confirmed })
       : '<div class="route-warning"><strong>ルートを表示できません</strong><p>おすすめ一覧からスポットを選び直してください。</p></div>';
+    if (confirmed) renderStyledRouteMap(route, conditions.city);
+    $("#route-share").hidden = !confirmed;
+    if (confirmed) $("#share-link").value = makeShareUrl(route, conditions);
     $("#confirm-route").disabled = !routeStats(route, conditions).feasible;
-    $("#confirm-route").textContent = state.routeConfirmed ? "✓ このルートで決定済み" : "このルートで決定 ✓";
+    $("#confirm-route").textContent = confirmed ? "✓ このルートで決定済み" : "このルートで決定 ✓";
     populateClosedSpotOptions(route);
     updateSummary();
   }
@@ -630,8 +912,9 @@
 
   function initialize() {
     loadState();
+    const hasSharedRoute = applySharedRoute();
     syncFormFromState();
-    if (state.modified) showMessage("条件が変更されています。再検索するとおすすめを更新します。");
+    if (state.modified && !hasSharedRoute) showMessage("条件が変更されています。再検索するとおすすめを更新します。");
     setOnlineStatus();
     if (state.page === "recommendations" && !state.conditions.available) state.page = "conditions";
     if (state.page === "route" && !state.currentRouteIds.length) state.page = "recommendations";
@@ -743,6 +1026,21 @@
       saveState();
       renderRoute();
       showToast("ルートを決定しました。お出かけ前に最新情報をご確認ください。");
+    });
+    $("#copy-share-link").addEventListener("click", async () => {
+      const input = $("#share-link");
+      input.focus();
+      input.select();
+      if (!navigator.clipboard || !window.isSecureContext) {
+        showToast("自動コピーに対応していません。表示されたリンクを選択してコピーしてください。");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(input.value);
+        showToast("共有リンクをコピーしました。");
+      } catch {
+        showToast("リンクをコピーできませんでした。表示されたリンクを選択してコピーしてください。");
+      }
     });
     window.addEventListener("online", setOnlineStatus);
     window.addEventListener("offline", setOnlineStatus);

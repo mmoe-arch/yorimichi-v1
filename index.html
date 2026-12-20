@@ -15,7 +15,11 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./style.css" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css"
+    />
+    <link rel="stylesheet" href="./style.css?v=12" />
   </head>
   <body>
     <main class="app">
@@ -205,6 +209,20 @@
           <p>次の予定に間に合うよう、余裕時間を残して組み立てます。</p>
         </div>
         <div id="route-result" aria-live="polite"></div>
+        <section id="route-share" class="route-share" aria-labelledby="route-share-title" hidden>
+          <div>
+            <p class="eyebrow">SHARE YOUR ROUTE</p>
+            <h2 id="route-share-title">このルートを共有</h2>
+            <p>リンクをコピーして送れます。入力した現在地や次の予定の場所は共有されません。</p>
+          </div>
+          <div class="route-share-controls">
+            <label class="share-link-label" for="share-link">共有リンク</label>
+            <div class="share-link-row">
+              <input id="share-link" type="url" readonly />
+              <button class="outline-button" id="copy-share-link" type="button">リンクをコピー</button>
+            </div>
+          </div>
+        </section>
         <section class="planb-panel" aria-labelledby="planb-title">
           <div class="section-title">
             <div><p class="eyebrow">JUST IN CASE</p><h2 id="planb-title">予定が変わったら？</h2></div>
@@ -248,6 +266,10 @@
       <div id="spot-dialog-content"></div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="./script.js?v=6"></script>
+    <script
+      defer
+      src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"
+    ></script>
+    <script defer src="./script.js?v=12"></script>
   </body>
 </html>
