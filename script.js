@@ -428,7 +428,7 @@
         <span role="group" aria-label="費用目安 ${priceLabel}"><span class="spot-fact-icon" aria-hidden="true">¥</span>${priceLabel}</span>
       </div>
       <div class="spot-card-actions">
-        <button class="select-spot${selected ? " selected" : ""}" type="button" data-action="select" data-spot="${spot.id}" aria-pressed="${selected}">${selected ? "✓ 行ってみたい" : "＋ 行ってみたい"}</button>
+        <button class="select-spot${selected ? " selected" : ""}" type="button" data-action="select" data-spot="${spot.id}" aria-pressed="${selected}">${selected ? "✓ 選択中" : "＋ 行ってみたい"}</button>
         <button class="detail-button" type="button" data-action="details" data-spot="${spot.id}">詳細を見る <span aria-hidden="true">→</span></button>
       </div>
     </article>`;
