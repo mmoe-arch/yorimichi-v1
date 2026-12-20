@@ -64,6 +64,21 @@
       { name: "明治神宮", coordinates: [139.6994785, 35.6750484], icon: "shrine" },
     ],
   };
+  const mapStations = {
+    yokohama: [
+      { name: "横浜駅", coordinates: [139.6225, 35.4658], side: "left" },
+      { name: "桜木町駅", coordinates: [139.6311, 35.4505], side: "right" },
+      { name: "みなとみらい駅", coordinates: [139.6325, 35.4574], side: "right" },
+      { name: "関内駅", coordinates: [139.6362, 35.4434], side: "right" },
+      { name: "元町・中華街駅", coordinates: [139.6502, 35.4438], side: "left" },
+    ],
+    shibuya: [
+      { name: "渋谷駅", coordinates: [139.7017, 35.6580], side: "left" },
+      { name: "原宿駅", coordinates: [139.7020, 35.6702], side: "bottom" },
+      { name: "明治神宮前駅", coordinates: [139.7035, 35.6691], side: "top" },
+      { name: "表参道駅", coordinates: [139.7123, 35.6652], side: "right" },
+    ],
+  };
   const interestGenres = {
     local: ["local", "nature"],
     cafe: ["food"],
@@ -388,34 +403,34 @@
   }
 
   function spotKeywords(spot) {
-    const keywords = [...new Set([
-      ...spot.tags,
-      ...spot.genres.map((genre) => genreLabels[genre]),
-    ].filter(Boolean))];
-    return `<div class="spot-keywords" aria-label="スポットのキーワード">${keywords.map((keyword) => `<span class="spot-keyword">${escapeHTML(keyword)}</span>`).join("")}<span class="spot-keyword spot-weather-profile">${weatherProfileLabels[spot.weatherProfile]}</span></div>`;
+    const tags = [...new Set(spot.tags.filter(Boolean))];
+    const hasFoodTag = tags.some((tag) => /カフェ|グルメ|食べ歩き|ラーメン/.test(tag));
+    const genreKeywords = spot.genres
+      .filter((genre) => !(genre === "food" && hasFoodTag))
+      .map((genre) => genreLabels[genre]);
+    const keywords = [...new Set([...tags, ...genreKeywords].filter(Boolean))].slice(0, 3);
+    return `<div class="spot-keywords" aria-label="スポットのキーワード">${keywords.map((keyword) => `<span class="spot-keyword">${escapeHTML(keyword)}</span>`).join("")}</div>`;
   }
 
   function spotCard(spot) {
     const selected = state.selectedIds.includes(spot.id);
     const movementLabel = getConditions().transport === "walk" ? "徒歩" : "移動";
+    const priceLabel = spot.price === 0 ? "無料" : `約¥${spot.price.toLocaleString("ja-JP")}`;
     return `<article class="spot-card${selected ? " is-selected" : ""}" data-card="${spot.id}">
       <div class="spot-card-heading"><span class="spot-category">${escapeHTML(spot.category)}</span><span class="spot-area">${escapeHTML(spot.area)}</span></div>
+      <button class="dismiss-spot" type="button" data-action="dismiss" data-spot="${spot.id}" aria-label="${escapeHTML(spot.name)}を候補から除外" title="候補を非表示">×</button>
       <h2>${escapeHTML(spot.name)}</h2>
-      <p class="spot-description">${escapeHTML(spot.description)}</p>
       ${spotKeywords(spot)}
-      ${spotLinks(spot)}
       <p class="recommendation-reason"><span aria-hidden="true">✳</span> ${escapeHTML(recommendationReason(spot, getConditions()))}</p>
-      <div class="spot-facts">
-        <span>滞在 約${spot.stay}分</span>
-        <span>${movementLabel} 約${travelTime(spot, getConditions())}分</span>
-        <span>費用 約${spot.price.toLocaleString("ja-JP")}円</span>
+      <div class="spot-facts" aria-label="滞在・移動・費用の目安">
+        <span role="group" aria-label="滞在目安 約${spot.stay}分"><span class="spot-fact-icon" aria-hidden="true">◷</span>約${spot.stay}分</span>
+        <span role="group" aria-label="${movementLabel}目安 約${travelTime(spot, getConditions())}分"><span class="spot-fact-icon" aria-hidden="true">↟</span>約${travelTime(spot, getConditions())}分</span>
+        <span role="group" aria-label="費用目安 ${priceLabel}"><span class="spot-fact-icon" aria-hidden="true">¥</span>${priceLabel}</span>
       </div>
-      <p class="spot-hours">営業時間：${escapeHTML(spot.hours)}<br />営業状況：${spot.openingStatus === "closed" ? "休業" : "未確認（要確認）"}</p>
       <div class="spot-card-actions">
         <button class="select-spot${selected ? " selected" : ""}" type="button" data-action="select" data-spot="${spot.id}" aria-pressed="${selected}">${selected ? "✓ 行ってみたい" : "＋ 行ってみたい"}</button>
-        <button class="detail-button" type="button" data-action="details" data-spot="${spot.id}">詳細を見る</button>
+        <button class="detail-button" type="button" data-action="details" data-spot="${spot.id}">詳細を見る <span aria-hidden="true">→</span></button>
       </div>
-      <button class="dismiss-spot" type="button" data-action="dismiss" data-spot="${spot.id}">興味なし</button>
     </article>`;
   }
 
@@ -472,7 +487,7 @@
       <div id="route-map" class="route-map-canvas" role="region" aria-label="${escapeHTML(cityLabel(city))}の地図"></div>
       <p id="route-map-error" class="route-map-error" role="status" hidden></p>
       <ol class="route-map-legend">${legend}</ol>
-      <p class="route-map-note">水辺・緑地・幹線道路・鉄道だけを残した地図に、主要ランドマークのイラストと訪問順を重ねています。弧線は訪問順を示すイメージで、実際の道順・所要時間とは異なります。</p>
+      <p class="route-map-note">水辺・緑地・幹線道路・鉄道を中心に、主要駅・ランドマークと訪問順を重ねています。弧線は訪問順を示すイメージで、実際の道順・所要時間とは異なります。</p>
     </section>`;
   }
 
@@ -552,14 +567,24 @@
       errorMessage.hidden = false;
     });
 
-    const landmarks = mapLandmarks[city].filter((landmark) => routePoints.some((point) => landmarkDistance(point, landmark.coordinates) < 1600));
+    const landmarks = mapLandmarks[city].filter((landmark) => (
+      routePoints.some((point) => landmarkDistance(point, landmark.coordinates) < 1600)
+      && routePoints.every((point) => landmarkDistance(point, landmark.coordinates) > 120)
+    ));
+    const stations = mapStations[city].filter((station) => {
+      const nearestStopDistance = Math.min(...routePoints.map((point) => landmarkDistance(point, station.coordinates)));
+      return nearestStopDistance < 1400 && nearestStopDistance > 450;
+    });
     const bounds = new window.maplibregl.LngLatBounds();
-    [...routePoints, ...landmarks.map((landmark) => landmark.coordinates)].forEach((point) => bounds.extend(point));
-    if (routePoints.length === 1 && landmarks.length === 0) {
+    [...routePoints, ...landmarks.map((landmark) => landmark.coordinates), ...stations.map((station) => station.coordinates)].forEach((point) => bounds.extend(point));
+    if (routePoints.length === 1 && landmarks.length === 0 && stations.length === 0) {
       styledRouteMap.setCenter(routePoints[0]);
       styledRouteMap.setZoom(16);
     } else {
-      styledRouteMap.fitBounds(bounds, { padding: { top: 38, right: 36, bottom: 50, left: 36 }, maxZoom: 15.2, duration: 0 });
+      const padding = mapContainer.clientWidth < 440
+        ? { top: 38, right: 36, bottom: 88, left: 36 }
+        : { top: 38, right: 36, bottom: 50, left: 36 };
+      styledRouteMap.fitBounds(bounds, { padding, maxZoom: 15.2, duration: 0 });
     }
 
     route.map((spot, index) => {
@@ -594,6 +619,28 @@
       new window.maplibregl.Marker({ element, anchor: "bottom" })
         .setLngLat(landmark.coordinates)
         .setPopup(new window.maplibregl.Popup({ offset: 24 }).setText(landmark.name))
+        .addTo(styledRouteMap);
+    });
+    stations.forEach((station) => {
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = "route-map-station";
+      element.setAttribute("aria-label", station.name);
+      element.title = station.name;
+      const dot = document.createElement("span");
+      dot.className = "route-map-station-dot";
+      const label = document.createElement("span");
+      label.className = "route-map-station-label";
+      label.textContent = station.name;
+      const labelOnLeft = station.side === "left";
+      const labelAbove = station.side === "top";
+      const labelBelow = station.side === "bottom";
+      element.dataset.side = station.side;
+      element.append(...(labelOnLeft || labelAbove ? [label, dot] : [dot, label]));
+      const anchor = labelOnLeft ? "right" : labelAbove ? "bottom" : labelBelow ? "top" : "left";
+      new window.maplibregl.Marker({ element, anchor })
+        .setLngLat(station.coordinates)
+        .setPopup(new window.maplibregl.Popup({ offset: 12 }).setText(station.name))
         .addTo(styledRouteMap);
     });
 
@@ -802,6 +849,7 @@
       <h2>${escapeHTML(spot.name)}</h2>
       <p>${escapeHTML(spot.description)}</p>
       ${spotKeywords(spot)}
+      <p class="spot-weather-note"><span aria-hidden="true">☂</span> ${escapeHTML(weatherProfileLabels[spot.weatherProfile])}</p>
       <p class="detail-address">${escapeHTML(spot.address)}</p>
       ${spotLinks(spot)}
       <dl class="detail-facts"><div><dt>滞在目安</dt><dd>約${spot.stay}分</dd></div><div><dt>${movementLabel}</dt><dd>約${travelTime(spot, getConditions())}分</dd></div><div><dt>費用目安</dt><dd>約${spot.price.toLocaleString("ja-JP")}円</dd></div><div><dt>営業時間</dt><dd>${escapeHTML(spot.hours)}</dd></div><div><dt>営業状況</dt><dd>${spot.openingStatus === "closed" ? "休業" : "未確認（要確認）"}</dd></div></dl>
